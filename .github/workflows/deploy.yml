@@ -1,7 +1,7 @@
 
 name: Python Multi-Environment Deployment
 
-on:
+'on':
   workflow_dispatch:
     inputs:
       environment:
@@ -13,9 +13,16 @@ on:
           - staging
           - production
 
+      simulate-failure:
+        description: Simulate health check failure?
+        required: true
+        type: boolean
+        default: false
+
 jobs:
   deploy:
     name: Deploy Application
     uses: ./.github/workflows/reusable-deploy.yml
     with:
       environment: ${{ inputs.environment }}
+      simulate-failure: ${{ inputs.simulate-failure }}

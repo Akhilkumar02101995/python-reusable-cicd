@@ -1,13 +1,19 @@
 
 name: Reusable Python Deployment
 
-on:
+'on':
   workflow_call:
     inputs:
       environment:
         description: Target deployment environment
         required: true
         type: string
+
+      simulate-failure:
+        description: Simulate an application health check failure
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   deploy:
@@ -21,9 +27,33 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@v4
 
-      - name: Display deployment environment
+      - name: Simulate deployment
+        id: deploy
         run: |
           echo "Starting deployment..."
           echo "Target environment: ${{ inputs.environment }}"
-          echo "Application: Python FastAPI"
-          echo "Deployment simulation successful"
+          echo "Deploying version 1.1.0"
+
+          echo "previous_version=1.0.0" >> "$GITHUB_OUTPUT"
+          echo "deployed_version=1.1.0" >> "$GITHUB_OUTPUT"
+
+      - name: Simulate failed health check
+        if: ${{ inputs.simulate-failure }}
+        run: |
+          echo "Health check failed!"
+          exit 1
+
+      - name: Validate application health
+        if: ${{ !inputs.simulate-failure }}
+        run: |
+          echo "Checking application health..."
+          echo "Health check passed!"
+          echo "Deployment successful!"
+
+      - name: Rollback to previous version
+        if: ${{ failure() && steps.deploy.outcome == 'success' }}
+        run: |
+          echo "Deployment validation failed!"
+          echo "Rolling back..."
+          echo "Restoring version ${{ steps.deploy.outputs.previous_version }}"
+          echo "Rollback completed successfully!"
