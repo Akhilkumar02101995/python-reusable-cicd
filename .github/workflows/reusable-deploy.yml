@@ -1,6 +1,5 @@
-
+﻿---
 name: Reusable Python Deployment
-
 'on':
   workflow_call:
     inputs:
@@ -15,21 +14,47 @@ name: Reusable Python Deployment
         type: boolean
         default: false
 
+      build-run-id:
+        description: Build workflow run ID
+        required: true
+        type: string
+
 jobs:
   deploy:
     name: Deploy to ${{ inputs.environment }}
     runs-on: ubuntu-latest
-    env:
-        APP_ENV: ${{ vars.APP_ENV }}
+
     environment:
       name: ${{ inputs.environment }}
+
+    env:
+      APP_ENV: ${{ vars.APP_ENV }}
 
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
+
       - name: Display environment configuration
         run: |
-            echo "Application environment: $APP_ENV"
+          echo "Application environment: $APP_ENV"
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: python-application-build
+          path: downloaded-artifact
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.build-run-id }}
+
+      - name: Verify downloaded artifact
+        run: |
+          echo "Checking downloaded build artifact..."
+          ls -R downloaded-artifact
+          test -f downloaded-artifact/app/main.py
+          test -f downloaded-artifact/requirements.txt
+          echo "Artifact verification successful!"
+
       - name: Simulate deployment
         id: deploy
         run: |
