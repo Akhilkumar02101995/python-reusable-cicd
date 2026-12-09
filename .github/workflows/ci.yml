@@ -5,29 +5,14 @@ name: Python Application CI
   push:
     branches:
       - main
+
   pull_request:
     branches:
       - main
 
 jobs:
-  test:
-    name: Run Python Tests
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout source code
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements-dev.txt
-
-      - name: Run Pytest
-        run: |
-          python -m pytest -v
+  call-reusable-ci:
+    name: Call Reusable Python CI
+    uses: ./.github/workflows/reusable-ci.yml
+    with:
+      python-version: "3.12"
