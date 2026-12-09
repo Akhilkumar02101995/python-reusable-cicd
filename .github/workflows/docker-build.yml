@@ -1,5 +1,5 @@
 ﻿---
-name: Python Docker Image Build and Scan
+name: Python Docker Build, Scan and Publish
 
 'on':
   workflow_dispatch:
@@ -15,34 +15,71 @@ name: Python Docker Image Build and Scan
 
 jobs:
   docker-build:
-    name: Build and Scan Python Docker Image
+    name: Build, Scan and Publish Docker Image
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+      packages: write
+
     steps:
+      # Step 1: Checkout source code
       - name: Checkout source code
         uses: actions/checkout@v4
 
+      # Step 2: Set up Docker Buildx
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      # Step 3: Build Docker image
       - name: Build Docker image
         uses: docker/build-push-action@v6
         with:
           context: .
           load: true
-          tags: python-fastapi-app:latest
+          tags: python-fastapi-app:${{ github.sha }}
 
+      # Step 4: Scan Docker image with Trivy
       - name: Scan Docker image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: python-fastapi-app:latest
+          image-ref: python-fastapi-app:${{ github.sha }}
           format: table
           exit-code: '1'
           ignore-unfixed: true
           vuln-type: os,library
           severity: CRITICAL,HIGH
 
-      - name: Display scan completion
+      # Step 5: Login to GitHub Container Registry
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Step 6: Tag and publish Docker image
+      - name: Publish Docker image to GHCR
         run: |
-          echo "Docker image build completed!"
-          echo "Trivy security scan completed!"
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          IMAGE_NAME="ghcr.io/${OWNER}/python-fastapi-app"
+
+          LOCAL_IMAGE="python-fastapi-app:${GITHUB_SHA}"
+          VERSIONED_IMAGE="${IMAGE_NAME}:${GITHUB_SHA}"
+          LATEST_IMAGE="${IMAGE_NAME}:latest"
+
+          docker tag "$LOCAL_IMAGE" "$VERSIONED_IMAGE"
+          docker tag "$LOCAL_IMAGE" "$LATEST_IMAGE"
+
+          docker push "$VERSIONED_IMAGE"
+          docker push "$LATEST_IMAGE"
+
+      # Step 7: Display publishing success
+      - name: Display publishing success
+        run: |
+          echo "Docker image published successfully!"
+          echo "Registry: ghcr.io"
+          echo "Image published to:"
+          echo "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/python-fastapi-app"
+          echo "Tag: ${GITHUB_SHA}"
+          echo "Tag: latest"
