@@ -1,0 +1,38 @@
+﻿---
+name: Python Docker Image Build
+
+'on':
+  workflow_dispatch:
+
+  push:
+    branches:
+      - main
+    paths:
+      - 'app/**'
+      - 'Dockerfile'
+      - 'requirements.txt'
+      - '.github/workflows/docker-build.yml'
+
+jobs:
+  docker-build:
+    name: Build Python Docker Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: python-fastapi-app:latest
+
+      - name: Display build success
+        run: |
+          echo "Docker image built successfully!"
+          echo "Image: python-fastapi-app:latest"
