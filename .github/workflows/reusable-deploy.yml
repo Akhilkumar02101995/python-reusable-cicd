@@ -19,14 +19,17 @@ jobs:
   deploy:
     name: Deploy to ${{ inputs.environment }}
     runs-on: ubuntu-latest
-
+    env:
+        APP_ENV: ${{ vars.APP_ENV }}
     environment:
       name: ${{ inputs.environment }}
 
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
-
+      - name: Display environment configuration
+        run: |
+            echo "Application environment: $APP_ENV"
       - name: Simulate deployment
         id: deploy
         run: |
